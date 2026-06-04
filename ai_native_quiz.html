@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta charset="UTF-8">
+<title>AI.NATIVE — Daily Quiz</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a0f;--surface:#12121a;--surface2:#1a1a26;
+  --accent:#6ee7b7;--accent2:#818cf8;--danger:#f87171;--warn:#fbbf24;
+  --text:#f0f0f8;--muted:#6b6b8a;--border:rgba(110,231,183,0.15);
+}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:16px 16px 40px}
+.bg-grid{position:fixed;inset:0;background-image:linear-gradient(rgba(110,231,183,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(110,231,183,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+.glow{position:fixed;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(110,231,183,0.06) 0%,transparent 70%);top:-100px;right:-100px;pointer-events:none}
+.container{width:100%;max-width:480px;position:relative;z-index:1;margin-top:16px}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.logo{font-size:11px;font-family:'DM Mono',monospace;color:var(--accent);letter-spacing:0.2em;text-transform:uppercase}
+.day-badge{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+/* PHASE TABS */
+.phase-tabs{display:flex;gap:0;margin-bottom:24px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.phase-tab{flex:1;padding:10px 6px;text-align:center;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);transition:all 0.2s}
+.phase-tab.active{background:var(--surface2);color:var(--accent)}
+.phase-tab.done{color:var(--accent);opacity:0.5}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0.4}
+
+/* TOPIC HEADER */
+.topic-tag{font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:10px}
+.topic-title{font-size:22px;font-weight:800;line-height:1.2;margin-bottom:6px}
+.topic-meta{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)}
+
+/* READ SECTION */
+.read-content{font-size:14px;line-height:1.75;color:#c4c4d8;margin-bottom:0}
+.read-content strong{color:var(--text);font-weight:700}
+.read-content em{color:var(--accent);font-style:normal}
+
+/* VIDEO CARD */
+.video-card{background:var(--surface2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px;text-decoration:none;display:block;transition:border-color 0.2s}
+.video-card:hover{border-color:rgba(110,231,183,0.4)}
+.video-thumb{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--surface)}
+.video-thumb-placeholder{width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,var(--surface2),#0d0d18);display:flex;align-items:center;justify-content:center;position:relative}
+.play-btn{width:52px;height:52px;border-radius:50%;background:rgba(110,231,183,0.15);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px}
+.video-info{padding:14px}
+.video-label{font-family:'DM Mono',monospace;font-size:9px;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:4px}
+.video-title{font-size:13px;font-weight:600;color:var(--text);line-height:1.4}
+.video-channel{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-top:4px}
+
+/* QUIZ */
+.progress-row{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.progress-bar{flex:1;height:2px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width 0.5s cubic-bezier(0.4,0,0.2,1)}
+.progress-label{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);white-space:nowrap}
+.meta-row{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.badge{font-family:'DM Mono',monospace;font-size:10px;padding:3px 10px;border-radius:20px;letter-spacing:0.1em;text-transform:uppercase}
+.badge-easy{background:rgba(110,231,183,0.1);color:var(--accent);border:1px solid rgba(110,231,183,0.2)}
+.badge-medium{background:rgba(251,191,36,0.1);color:var(--warn);border:1px solid rgba(251,191,36,0.2)}
+.badge-hard{background:rgba(248,113,113,0.15);color:var(--danger);border:1px solid rgba(248,113,113,0.2)}
+.cat-badge{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);padding:3px 10px;border-radius:20px;border:1px solid var(--border)}
+.question-num{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:10px;letter-spacing:0.1em}
+.question-text{font-size:16px;font-weight:600;line-height:1.5;color:var(--text)}
+.options{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.option{background:var(--surface);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px 16px;cursor:pointer;display:flex;align-items:flex-start;gap:12px;transition:all 0.2s ease;font-size:14px;line-height:1.4;text-align:left;color:var(--text);font-family:'Syne',sans-serif;width:100%}
+.option:hover:not(:disabled){border-color:rgba(110,231,183,0.3);background:var(--surface2);transform:translateX(2px)}
+.option:disabled{cursor:default}
+.option.correct{border-color:var(--accent);background:rgba(110,231,183,0.08)}
+.option.wrong{border-color:var(--danger);background:rgba(248,113,113,0.08)}
+.option-letter{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);width:18px;flex-shrink:0;padding-top:1px}
+.option.correct .option-letter{color:var(--accent)}
+.option.wrong .option-letter{color:var(--danger)}
+.explanation{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;font-size:13px;line-height:1.65;color:#c4c4d8;font-family:'DM Mono',monospace;display:none}
+.explanation.visible{display:block}
+.explanation-label{font-size:9px;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:8px}
+
+/* BUTTONS */
+.btn{width:100%;padding:15px;border-radius:12px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;letter-spacing:0.04em;cursor:pointer;transition:all 0.2s ease;border:none}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0a0a0f}
+.btn-primary:hover{opacity:0.9;transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+
+/* SCORE */
+.score-screen{text-align:center;padding:16px 0}
+.score-ring{width:110px;height:110px;margin:0 auto 20px;position:relative}
+.score-ring svg{transform:rotate(-90deg)}
+.score-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.score-number{font-size:28px;font-weight:800;color:var(--accent);line-height:1}
+.score-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-top:2px}
+.score-title{font-size:20px;font-weight:800;margin-bottom:6px}
+.score-sub{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.7}
+.score-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:24px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 6px}
+.stat-val{font-size:20px;font-weight:800;color:var(--accent)}
+.stat-key{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:0.1em}
+
+/* LOADING */
+.loading{text-align:center;padding:48px 20px}
+.spinner{width:28px;height:28px;border:2px solid var(--surface2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)}
+
+/* START */
+.start-title{font-size:26px;font-weight:800;line-height:1.2;margin-bottom:10px}
+.start-title span{color:var(--accent)}
+.start-desc{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);line-height:1.75;margin-bottom:28px}
+.curriculum-preview{margin-bottom:28px}
+.block-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:10px}
+.day-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.day-pill{font-family:'DM Mono',monospace;font-size:10px;padding:4px 10px;border-radius:20px;border:1px solid var(--border);color:var(--muted)}
+.day-pill.current{border-color:var(--accent);color:var(--accent);background:rgba(110,231,183,0.08)}
+
+.fade-in{animation:fadeIn 0.3s ease forwards}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="glow"></div>
+<div class="container" id="app"></div>
+
+<script>
+// ─── CURRICULUM ───────────────────────────────────────────────────────────────
+const CURRICULUM = [
+  // BLOCK 1: FOUNDATIONS
+  {day:1,block:"ML Foundations",title:"What is Machine Learning?",
+   video:{url:"https://www.youtube.com/watch?v=ukzFI9rgwfU",title:"Machine Learning for Everybody",channel:"freeCodeCamp"}},
+  {day:2,block:"ML Foundations",title:"How Neural Networks Work",
+   video:{url:"https://www.youtube.com/watch?v=aircAruvnKk",title:"But what is a neural network?",channel:"3Blue1Brown"}},
+  {day:3,block:"ML Foundations",title:"Training vs Inference",
+   video:null},
+  {day:4,block:"ML Foundations",title:"Tokens & Embeddings",
+   video:{url:"https://www.youtube.com/watch?v=viZrOnJclY0",title:"Word Embeddings Explained",channel:"StatQuest"}},
+  {day:5,block:"ML Foundations",title:"The Transformer Architecture",
+   video:{url:"https://www.youtube.com/watch?v=SZorAJ4I-sA",title:"Transformers, explained",channel:"Google Cloud"}},
+  {day:6,block:"ML Foundations",title:"Supervised vs Unsupervised Learning",
+   video:null},
+  {day:7,block:"ML Foundations",title:"Overfitting & Regularization",
+   video:null},
+  {day:8,block:"ML Foundations",title:"Gradient Descent",
+   video:{url:"https://www.youtube.com/watch?v=IHZwWFHWa-w",title:"Gradient descent, how neural networks learn",channel:"3Blue1Brown"}},
+  {day:9,block:"ML Foundations",title:"Model Evaluation Metrics",
+   video:null},
+  {day:10,block:"ML Foundations",title:"Data Pipelines & Data Quality",
+   video:null},
+  // BLOCK 2: APPLIED AI
+  {day:11,block:"Applied AI",title:"Large Language Models (LLMs)",
+   video:{url:"https://www.youtube.com/watch?v=osKyvYJ3PRM",title:"How Large Language Models Work",channel:"Google DeepMind"}},
+  {day:12,block:"Applied AI",title:"Prompt Engineering",
+   video:{url:"https://www.youtube.com/watch?v=_ZvnD73m40o",title:"Prompt Engineering Overview",channel:"DeepLearning.AI"}},
+  {day:13,block:"Applied AI",title:"RAG — Retrieval-Augmented Generation",
+   video:{url:"https://www.youtube.com/watch?v=T-D1OfcDW1M",title:"RAG Explained",channel:"IBM Technology"}},
+  {day:14,block:"Applied AI",title:"Fine-Tuning vs Prompting",
+   video:null},
+  {day:15,block:"Applied AI",title:"AI Agents & Agentic Workflows",
+   video:{url:"https://www.youtube.com/watch?v=sal78ACtGTc",title:"What are AI Agents?",channel:"IBM Technology"}},
+  {day:16,block:"Applied AI",title:"APIs & SDKs — How to Use AI Programmatically",
+   video:null},
+  {day:17,block:"Applied AI",title:"Vector Databases",
+   video:{url:"https://www.youtube.com/watch?v=klTvEwg3oJ4",title:"Vector Databases Explained",channel:"Fireship"}},
+  {day:18,block:"Applied AI",title:"Multimodal AI",
+   video:null},
+  {day:19,block:"Applied AI",title:"AI Product Design",
+   video:null},
+  {day:20,block:"Applied AI",title:"Automation Tools: n8n, Make & Zapier",
+   video:{url:"https://www.youtube.com/watch?v=1MwSoB0gnM4",title:"n8n Crash Course",channel:"Liam Ottley"}},
+  // BLOCK 3: ECOSYSTEM & VENTURE
+  {day:21,block:"Ecosystem & Venture",title:"The AI Company Landscape",
+   video:null},
+  {day:22,block:"Ecosystem & Venture",title:"Funding & VC in AI",
+   video:null},
+  {day:23,block:"Ecosystem & Venture",title:"AI Moats & Competitive Advantage",
+   video:null},
+  {day:24,block:"Ecosystem & Venture",title:"Founder Vocabulary",
+   video:null},
+  {day:25,block:"Ecosystem & Venture",title:"GTM for AI Startups",
+   video:null},
+  {day:26,block:"Ecosystem & Venture",title:"AI Policy & Regulation",
+   video:null},
+  {day:27,block:"Ecosystem & Venture",title:"Open vs Closed Source AI",
+   video:null},
+  {day:28,block:"Ecosystem & Venture",title:"AI in Finance & Fintech",
+   video:null},
+  {day:29,block:"Ecosystem & Venture",title:"Human Data & the Data Economy",
+   video:null},
+  {day:30,block:"Ecosystem & Venture",title:"Where AI is Heading",
+   video:null},
+];
+
+const SYSTEM_PROMPT = `You are an AI literacy engine for Alexis, a BBA finance student transitioning into the AI/startup world.
+
+Your job has two modes:
+
+MODE 1 — CONTENT (called with action:"content"):
+Write a clear, engaging 180-220 word explanation of the given topic. 
+- Start with a one-sentence hook that anchors the concept to something real (a product, a company, a founder decision)
+- Explain the concept clearly, assuming smart but non-technical reader
+- End with one concrete "why this matters" sentence for someone entering the startup/VC world
+- Use **bold** for key terms on first mention
+- Return JSON: {"content":"your explanation here"}
+
+MODE 2 — QUESTIONS (called with action:"questions"):
+Generate exactly 5 quiz questions directly based on the content provided.
+- Questions test comprehension of what was just read, not general knowledge
+- Mix difficulty: Q1-2 easy, Q3-4 medium, Q5 hard
+- Make wrong answers plausible, not obviously wrong
+- Return JSON: {"questions":[{"question":"...","options":["A) ...","B) ...","C) ...","D) ..."],"correct":0,"explanation":"2 sentence explanation","difficulty":"easy|medium|hard"}]}
+
+Return ONLY valid JSON. No markdown. No preamble.`;
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+const savedDay = parseInt(localStorage.getItem('ainative_day') || '1');
+let state = {
+  screen: 'start', // start | loading_content | read | loading_q | quiz | result
+  currentDay: Math.min(savedDay, CURRICULUM.length),
+  lessonContent: null,
+  questions: [],
+  qIndex: 0,
+  selected: null,
+  answered: false,
+  score: 0,
+  sessionCorrect: 0,
+  sessionWrong: 0,
+};
+
+function saveProgress() {
+  localStorage.setItem('ainative_day', state.currentDay);
+}
+
+function getDayInfo() {
+  return CURRICULUM[state.currentDay - 1] || CURRICULUM[0];
+}
+
+// ─── API CALLS ────────────────────────────────────────────────────────────────
+async function fetchContent() {
+  state.screen = 'loading_content';
+  render();
+  const day = getDayInfo();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: [{role:'user', content: JSON.stringify({action:'content', topic: day.title, block: day.block, day: day.day})}]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content[0].text.trim().replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(raw);
+    state.lessonContent = parsed.content;
+    state.screen = 'read';
+    render();
+  } catch(e) {
+    console.error(e);
+    state.screen = 'read';
+    render();
+  }
+}
+
+async function fetchQuestions() {
+  state.screen = 'loading_q';
+  render();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: [{role:'user', content: JSON.stringify({action:'questions', topic: getDayInfo().title, content: state.lessonContent})}]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content[0].text.trim().replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(raw);
+    state.questions = parsed.questions;
+    state.qIndex = 0;
+    state.selected = null;
+    state.answered = false;
+    state.score = 0;
+    state.sessionCorrect = 0;
+    state.sessionWrong = 0;
+    state.screen = 'quiz';
+    render();
+  } catch(e) {
+    console.error(e);
+    render();
+  }
+}
+
+// ─── INTERACTIONS ─────────────────────────────────────────────────────────────
+function handleSelect(idx) {
+  if (state.answered) return;
+  state.selected = idx;
+  state.answered = true;
+  const correct = idx === state.questions[state.qIndex].correct;
+  if (correct) { state.score++; state.sessionCorrect++; } else { state.sessionWrong++; }
+  render();
+}
+
+function handleNext() {
+  if (state.qIndex < state.questions.length - 1) {
+    state.qIndex++;
+    state.selected = null;
+    state.answered = false;
+    render();
+  } else {
+    state.screen = 'result';
+    render();
+  }
+}
+
+function handleNextDay() {
+  if (state.currentDay < CURRICULUM.length) state.currentDay++;
+  saveProgress();
+  state.screen = 'start';
+  state.lessonContent = null;
+  state.questions = [];
+  render();
+}
+
+function handleRepeat() {
+  state.screen = 'start';
+  state.lessonContent = null;
+  state.questions = [];
+  render();
+}
+
+// ─── RENDERERS ────────────────────────────────────────────────────────────────
+function formatContent(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/_(.*?)_/g, '<em>$1</em>')
+    .split('\n').filter(l=>l.trim()).map(l=>`<p style="margin-bottom:12px">${l}</p>`).join('');
+}
+
+function phaseTabs() {
+  const blocks = ['ML Foundations','Applied AI','Ecosystem & Venture'];
+  const day = getDayInfo();
+  const blockIdx = blocks.indexOf(day.block);
+  return `<div class="phase-tabs">
+    ${blocks.map((b,i)=>`<div class="phase-tab ${i===blockIdx?'active':i<blockIdx?'done':''}">${b.split(' ')[0]}</div>`).join('')}
+  </div>`;
+}
+
+function renderStart() {
+  const day = getDayInfo();
+  const blocks = {
+    'ML Foundations': CURRICULUM.filter(d=>d.block==='ML Foundations'),
+    'Applied AI': CURRICULUM.filter(d=>d.block==='Applied AI'),
+    'Ecosystem & Venture': CURRICULUM.filter(d=>d.block==='Ecosystem & Venture'),
+  };
+  return `
+    <div class="header"><div class="logo">AI.NATIVE</div><div class="day-badge"><div class="dot"></div>Day ${state.currentDay} / ${CURRICULUM.length}</div></div>
+    ${phaseTabs()}
+    <div class="card fade-in">
+      <div class="topic-tag">Today &mdash; ${day.block}</div>
+      <div class="topic-title">${day.title}</div>
+      <div class="topic-meta" style="margin-bottom:20px">Read &rarr; ${day.video?'Watch &rarr; ':''} 5 Questions &middot; ~10 min</div>
+      <button class="btn btn-primary" onclick="fetchContent()">Start today&#39;s lesson &rarr;</button>
+    </div>
+    <div style="margin-bottom:8px">
+      ${Object.entries(blocks).map(([label,days])=>`
+        <div style="margin-bottom:16px">
+          <div class="block-label">${label}</div>
+          <div class="day-pills">${days.map(d=>`<div class="day-pill ${d.day===state.currentDay?'current':''}">D${d.day} ${d.title.split(' ').slice(0,2).join(' ')}</div>`).join('')}</div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function renderLoadingContent() {
+  return `
+    <div class="header"><div class="logo">AI.NATIVE</div><div class="day-badge"><div class="dot"></div>Day ${state.currentDay}</div></div>
+    <div class="card"><div class="loading"><div class="spinner"></div><div class="loading-text">Generating today&#39;s lesson...</div></div></div>`;
+}
+
+function renderRead() {
+  const day = getDayInfo();
+  return `
+    <div class="header"><div class="logo">AI.NATIVE</div><div class="day-badge"><div class="dot"></div>Day ${state.currentDay} &mdash; Read</div></div>
+    ${phaseTabs()}
+    <div class="card fade-in">
+      <div class="topic-tag">${day.block}</div>
+      <div class="topic-title" style="margin-bottom:20px">${day.title}</div>
+      <div class="read-content">${formatContent(state.lessonContent || '')}</div>
+    </div>
+    ${day.video ? `
+    <a href="${day.video.url}" target="_blank" class="video-card fade-in">
+      <div class="video-thumb-placeholder"><div class="play-btn">&#9654;</div></div>
+      <div class="video-info">
+        <div class="video-label">&#9654; Recommended watch</div>
+        <div class="video-title">${day.video.title}</div>
+        <div class="video-channel">${day.video.channel} &middot; YouTube</div>
+      </div>
+    </a>` : ''}
+    <button class="btn btn-primary fade-in" onclick="fetchQuestions()">Take the quiz &rarr;</button>`;
+}
+
+function renderLoadingQ() {
+  return `
+    <div class="header"><div class="logo">AI.NATIVE</div><div class="day-badge"><div class="dot"></div>Day ${state.currentDay}</div></div>
+    <div class="card"><div class="loading"><div class="spinner"></div><div class="loading-text">Generating questions from today&#39;s content...</div></div></div>`;
+}
+
+function renderQuiz() {
+  const q = state.questions[state.qIndex];
+  if (!q) return renderLoadingQ();
+  const pct = (state.qIndex / state.questions.length) * 100;
+  const letters = ['A','B','C','D'];
+  const diffClass = {easy:'badge-easy',medium:'badge-medium',hard:'badge-hard'}[q.difficulty]||'badge-easy';
+  const opts = q.options.map((opt,i)=>{
+    let cls='option';
+    if(state.answered){if(i===q.correct)cls+=' correct';else if(i===state.selected)cls+=' wrong';}
+    return `<button class="${cls}" onclick="handleSelect(${i})" ${state.answered?'disabled':''}><span class="option-letter">${letters[i]}</span><span>${opt.replace(/^[A-D]\)\s*/,'')}</span></button>`;
+  }).join('');
+  const exp = state.answered ? `<div class="explanation visible fade-in"><div class="explanation-label">&#8627; Explanation</div>${q.explanation}</div>` : '';
+  const isLast = state.qIndex === state.questions.length - 1;
+  return `
+    <div class="header"><div class="logo">AI.NATIVE</div><div class="day-badge"><div class="dot"></div>${state.sessionCorrect}/${state.qIndex} correct</div></div>
+    <div class="progress-row"><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><div class="progress-label">${state.qIndex+1}/${state.questions.length}</div></div>
+    <div class="meta-row"><span class="badge ${diffClass}">${q.difficulty}</span><span class="cat-badge">${getDayInfo().title}</span></div>
+    <div class="card fade-in"><div class="question-num">QUESTION ${state.qIndex+1}</div><div class="question-text">${q.question}</div></div>
+    <div class="options fade-in">${opts}</div>
+    ${exp}
+    ${state.answered?`<button class="btn btn-primary fade-in" onclick="handleNext()">${isLast?'See results &rarr;':'Next &rarr;'}</button>`:''}`;
+}
+
+function renderResult() {
+  const pct = Math.round((state.score/state.questions.length)*100);
+  const C = 2*Math.PI*48;
+  const offset = C-(pct/100)*C;
+  let msg,sub;
+  if(pct>=80){msg="Strong session.";sub="You absorbed today&#39;s material well.\nDay "+(state.currentDay+1)+" awaits.";}
+  else if(pct>=60){msg="Solid start.";sub="Re-read the explanation for any gaps.\nConsistency compounds.";}
+  else{msg="Keep going.";sub="The content is the foundation.\nTry re-reading before moving on.";}
+  const canAdvance = state.currentDay < CURRICULUM.length;
+  return `
+    <div class="header"><div class="logo">AI.NATIVE</div><div class="day-badge"><div class="dot"></div>Day ${state.currentDay} complete</div></div>
+    <div class="card fade-in">
+      <div class="score-screen">
+        <div class="score-ring">
+          <svg width="110" height="110" viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="48" fill="none" stroke="#1a1a26" stroke-width="7"/>
+            <circle cx="55" cy="55" r="48" fill="none" stroke="url(#g1)" stroke-width="7" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round"/>
+            <defs><linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" style="stop-color:#6ee7b7"/><stop offset="100%" style="stop-color:#818cf8"/></linearGradient></defs>
+          </svg>
+          <div class="score-center"><div class="score-number">${pct}%</div><div class="score-label">score</div></div>
+        </div>
+        <div class="score-title">${msg}</div>
+        <div class="score-sub">${sub}</div>
+        <div class="score-stats">
+          <div class="stat"><div class="stat-val">${state.sessionCorrect}</div><div class="stat-key">Correct</div></div>
+          <div class="stat"><div class="stat-val">${state.sessionWrong}</div><div class="stat-key">Wrong</div></div>
+          <div class="stat"><div class="stat-val">${state.questions.length}</div><div class="stat-key">Questions</div></div>
+        </div>
+        ${canAdvance?`<button class="btn btn-primary" style="margin-bottom:10px" onclick="handleNextDay()">Day ${state.currentDay+1}: ${CURRICULUM[state.currentDay].title.split(' ').slice(0,3).join(' ')}... &rarr;</button>`:'<div style="font-family:\'DM Mono\',monospace;font-size:12px;color:var(--accent);text-align:center;margin-bottom:16px;padding:12px;border:1px solid var(--border);border-radius:10px">&#127881; Curriculum complete. You are AI native.</div>'}
+        <button class="btn btn-outline" onclick="handleRepeat()">Repeat today</button>
+      </div>
+    </div>`;
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if(state.screen==='start') app.innerHTML=renderStart();
+  else if(state.screen==='loading_content') app.innerHTML=renderLoadingContent();
+  else if(state.screen==='read') app.innerHTML=renderRead();
+  else if(state.screen==='loading_q') app.innerHTML=renderLoadingQ();
+  else if(state.screen==='quiz') app.innerHTML=renderQuiz();
+  else if(state.screen==='result') app.innerHTML=renderResult();
+}
+
+render();
+</script>
+</body>
+</html>
