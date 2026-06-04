@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -197,17 +198,19 @@ const SYSTEM_PROMPT = `You are an AI literacy engine for Alexis, a BBA finance s
 Your job has two modes:
 
 MODE 1 — CONTENT (called with action:"content"):
-Write a clear, engaging 180-220 word explanation of the given topic. 
+Write a clear, engaging explanation of the given topic. Length should reflect the topic's complexity — simpler topics 200-250 words, important or complex topics up to 400 words. Use your judgment.
 - Start with a one-sentence hook that anchors the concept to something real (a product, a company, a founder decision)
 - Explain the concept clearly, assuming smart but non-technical reader
+- For complex topics, use short paragraphs with clear subpoints
 - End with one concrete "why this matters" sentence for someone entering the startup/VC world
 - Use **bold** for key terms on first mention
 - Return JSON: {"content":"your explanation here"}
 
 MODE 2 — QUESTIONS (called with action:"questions"):
-Generate exactly 5 quiz questions directly based on the content provided.
+Generate exactly 7 quiz questions directly based on the content provided.
 - Questions test comprehension of what was just read, not general knowledge
-- Mix difficulty: Q1-2 easy, Q3-4 medium, Q5 hard
+- Mix difficulty: Q1-2 easy, Q3-4 medium, Q5-6 hard, Q7 hardest
+- For more complex topics, weight more questions toward the harder end
 - Make wrong answers plausible, not obviously wrong
 - Return JSON: {"questions":[{"question":"...","options":["A) ...","B) ...","C) ...","D) ..."],"correct":0,"explanation":"2 sentence explanation","difficulty":"easy|medium|hard"}]}
 
@@ -365,7 +368,7 @@ function renderStart() {
     <div class="card fade-in">
       <div class="topic-tag">Today &mdash; ${day.block}</div>
       <div class="topic-title">${day.title}</div>
-      <div class="topic-meta" style="margin-bottom:20px">Read &rarr; ${day.video?'Watch &rarr; ':''} 5 Questions &middot; ~10 min</div>
+      <div class="topic-meta" style="margin-bottom:20px">Read &rarr; ${day.video?'Watch &rarr; ':''} 7 Questions &middot; ~10-15 min</div>
       <button class="btn btn-primary" onclick="fetchContent()">Start today&#39;s lesson &rarr;</button>
     </div>
     <div style="margin-bottom:8px">
